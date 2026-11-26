@@ -1,0 +1,19 @@
+{% extends 'profileapp/base.html' %}
+{% block title %}Edit profile{% endblock %}
+{% block content %}
+<div class="card form-card">
+  <h2>Edit profile</h2>
+  <form method="post">
+    {% csrf_token %}
+    {% for field in form %}
+      <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+      {{ field }}
+      {% for error in field.errors %}<p class="hint" style="color:#d93025">{{ error }}</p>{% endfor %}
+    {% endfor %}
+    <div class="form-actions">
+      <a class="btn" href="{% url 'profile' %}">Cancel</a>
+      <button class="btn btn-primary" type="submit">Save changes</button>
+    </div>
+  </form>
+</div>
+{% endblock %}

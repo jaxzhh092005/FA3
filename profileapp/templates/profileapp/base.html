@@ -1,0 +1,36 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}{{ profile.full_name }} | Facebook Clone{% endblock %}</title>
+  <link rel="stylesheet" href="{% static 'profileapp/css/style.css' %}">
+</head>
+<body>
+  <nav class="navbar">
+    <div class="nav-left">
+      <a href="{% url 'profile' %}" class="logo">f</a>
+      <input class="search" type="search" placeholder="Search Facebook">
+    </div>
+    
+    <div class="nav-right">
+      {% if profile.profile_picture %}
+        <img class="nav-avatar" src="{{ profile.profile_picture.url }}" alt="me">
+      {% else %}
+        <img class="nav-avatar" src="{% static 'profileapp/img/default-avatar.svg' %}" alt="me">
+      {% endif %}
+    </div>
+  </nav>
+
+  {% if messages %}
+    <div class="toasts">
+      {% for message in messages %}<div class="toast {{ message.tags }}">{{ message }}</div>{% endfor %}
+    </div>
+  {% endif %}
+
+  {% block content %}{% endblock %}
+
+  <script src="{% static 'profileapp/js/main.js' %}"></script>
+</body>
+</html>

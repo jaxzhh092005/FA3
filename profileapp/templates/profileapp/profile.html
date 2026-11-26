@@ -1,0 +1,167 @@
+{% extends 'profileapp/base.html' %}
+{% load static %}
+{% block content %}
+
+<header class="profile-header">
+  <div class="header-inner">
+    <div class="cover">
+      {% if profile.cover_photo %}
+        <img src="{{ profile.cover_photo.url }}" alt="Cover photo">
+      {% else %}
+        <img src="{% static 'profileapp/img/default-cover.svg' %}" alt="Cover photo">
+      {% endif %}
+      <button class="btn btn-white cover-btn" data-open="cover-modal">Edit cover photo</button>
+    </div>
+
+    <div class="identity">
+      <div class="avatar-wrap">
+        {% if profile.profile_picture %}
+          <img class="avatar" src="{{ profile.profile_picture.url }}" alt="Profile picture">
+        {% else %}
+          <img class="avatar" src="{% static 'profileapp/img/default-avatar.svg' %}" alt="Profile picture">
+        {% endif %}
+        <button class="avatar-edit" data-open="avatar-modal" title="Update profile picture">📷</button>
+      </div>
+      <div class="who">
+        <h1>{{ profile.full_name }}</h1>
+        <p class="friends">{{ profile.friends_count }} friends</p>
+        {% if profile.bio %}<p class="bio">{{ profile.bio }}</p>{% endif %}
+      </div>
+      <div class="actions">
+        <button class="btn btn-primary">Add to story</button>
+        <a class="btn" href="{% url 'edit_profile' %}">Edit profile</a>
+      </div>
+    </div>
+
+    <div class="tabs">
+      <a href="#" class="active">Posts</a>
+      <a href="#">About</a>
+      <a href="#">Friends</a>
+      <a href="#">Photos</a>
+      <a href="#">Videos</a>
+    </div>
+  </div>
+</header>
+
+<main class="container">
+  <aside>
+    <div class="card">
+      <h2>Intro</h2>
+      {% if profile.bio %}<p class="intro-bio">{{ profile.bio }}</p>{% endif %}
+      <ul class="intro-list">
+        {% if profile.works_at %}<li><span class="icon"></span> Works at <b>{{ profile.works_at }}</b></li>{% endif %}
+        {% if profile.studied_at %}<li><span class="icon"></span> Studied at <b>{{ profile.studied_at }}</b></li>{% endif %}
+        {% if profile.lives_in %}<li><span class="icon"></span> Lives in <b>{{ profile.lives_in }}</b></li>{% endif %}
+      </ul>
+      <a class="btn" style="width:100%;justify-content:center;margin-top:8px" href="{% url 'edit_profile' %}">Edit details</a>
+    </div>
+
+    <div class="card">
+      <h2>Photos</h2>
+      <div class="photo-grid">
+        {% for post in posts %}{% if post.image %}<img src="{{ post.image.url }}" alt="">{% endif %}{% endfor %}
+      </div>
+    </div>
+  </aside>
+
+  <section>
+    <div class="card composer">
+      <form method="post" action="{% url 'create_post' %}" enctype="multipart/form-data">
+        {% csrf_token %}
+        <div class="composer-top">
+          {% if profile.profile_picture %}
+            <img src="{{ profile.profile_picture.url }}" alt="">
+          {% else %}
+            <img src="{% static 'profileapp/img/default-avatar.svg' %}" alt="">
+          {% endif %}
+          {{ post_form.content }}
+        </div>
+        <div class="composer-bottom">
+          <label class="file-label">🖼️<span id="post-image-name">Photo</span>
+            <input type="file" name="image" accept="image/*" id="post-image-input">
+          </label>
+          <button class="btn btn-primary" type="submit">Post</button>
+        </div>
+      </form>
+    </div>
+
+    {% for post in posts %}
+      <article class="card">
+        <div class="post-head">
+          {% if profile.profile_picture %}
+            <img src="{{ profile.profile_picture.url }}" alt="">
+          {% else %}
+            <img src="{% static 'profileapp/img/default-avatar.svg' %}" alt="">
+          {% endif %}
+          <div>
+            <div class="name">{{ profile.full_name }}</div>
+            <div class="time">{{ post.created_at|timesince }} ago · 🌐</div>
+          </div>
+          <form method="post" action="{% url 'delete_post' post.pk %}" onsubmit="return confirm('Delete this post?');">
+            {% csrf_token %}
+            <button class="btn btn-danger" type="submit">🗑️</button>
+          </form>
+        </div>
+        <p class="post-text">{{ post.content }}</p>
+        {% if post.image %}<img class="post-image" src="{{ post.image.url }}" alt="Post image">{% endif %}
+        <div class="post-actions">
+          <button class="like-btn" type="button">👍 Like</button>
+          <button type="button">💬 Comment</button>
+          <button type="button">↪️ Share</button>
+        </div>
+      </article>
+    {% empty %}
+      <div class="card empty">No posts yet. Share something above!</div>
+    {% endfor %}
+  </section>
+</main>
+
+<!-- Profile picture upload modal -->
+<div class="modal-backdrop" id="avatar-modal">
+  <div class="modal">
+    <div class="modal-head">Update profile picture
+      <button class="modal-close" type="button" data-close="avatar-modal">✕</button>
+    </div>
+    <form method="post" action="{% url 'upload_picture' %}" enctype="multipart/form-data">
+      {% csrf_token %}
+      <div class="modal-body">
+        <img id="avatar-preview" class="preview"
+             src="{% if profile.profile_picture %}{{ profile.profile_picture.url }}{% else %}{% static 'profileapp/img/default-avatar.svg' %}{% endif %}"
+             alt="Preview">
+        <input type="file" name="profile_picture" accept="image/*"
+               data-preview="avatar-preview" data-submit="avatar-save" required>
+        <p class="hint">JPG, PNG, GIF or WEBP · up to 5 MB</p>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn" data-close="avatar-modal">Cancel</button>
+        <button type="submit" class="btn btn-primary" id="avatar-save" disabled>Save</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- Cover photo upload modal -->
+<div class="modal-backdrop" id="cover-modal">
+  <div class="modal">
+    <div class="modal-head">Update cover photo
+      <button class="modal-close" type="button" data-close="cover-modal">✕</button>
+    </div>
+    <form method="post" action="{% url 'upload_cover' %}" enctype="multipart/form-data">
+      {% csrf_token %}
+      <div class="modal-body">
+        <img id="cover-preview" class="preview rect"
+             src="{% if profile.cover_photo %}{{ profile.cover_photo.url }}{% else %}{% static 'profileapp/img/default-cover.svg' %}{% endif %}"
+             alt="Preview">
+        <input type="file" name="cover_photo" accept="image/*"
+               data-preview="cover-preview" data-submit="cover-save" required>
+        <p class="hint">JPG, PNG, GIF or WEBP · up to 5 MB</p>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn" data-close="cover-modal">Cancel</button>
+        <button type="submit" class="btn btn-primary" id="cover-save" disabled>Save</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+{% endblock %}
